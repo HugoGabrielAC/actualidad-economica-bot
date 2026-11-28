@@ -79,6 +79,15 @@ $c = CambiarPill $c "pbi" (Pill ((Ult $pbi 1)[1] - (Ult $pbi 2)[1]) 1 "pp" $true
 $c = CambiarValor $c "desempleo" ((Fmt (Ult $des 1)[1] 1) + " %")
 $c = CambiarPill $c "desempleo" (Pill ((Ult $des 1)[1] - (Ult $des 2)[1]) 1 "pp" $false)
 $c = CambiarValorFiscal $c (Ult $fis 1)[1]
+
+# --- tipo de cambio de Brasil, China y Chile (tasas cruzadas) ---
+try {
+  $div = Invoke-RestMethod -Uri "https://open.er-api.com/v6/latest/USD" -TimeoutSec 30
+  $pen = [double]$div.rates.PEN
+  $c = CambiarValor $c "brl" ("S/ " + (Fmt ($pen / [double]$div.rates.BRL) 3))
+  $c = CambiarValor $c "cny" ("S/ " + (Fmt ($pen / [double]$div.rates.CNY) 3))
+  $c = CambiarValor $c "clp" ("S/ " + (Fmt (1000 * $pen / [double]$div.rates.CLP) 2))
+} catch { Write-Host ("aviso divisas: " + $_.Exception.Message) }
 $c = CambiarPill $c "fiscal" (Pill ((Ult $fis 1)[1] - (Ult $fis 2)[1]) 1 "pp" $true)
 
 $meses = @("enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre")
