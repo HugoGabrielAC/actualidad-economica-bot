@@ -306,56 +306,53 @@ if ($frases.Count -gt 0) {
   Write-Host ("frase actualizada: " + $fr[1])
 }
 
-# --- personaje del dia (Wikipedia con cache) ---
+# --- personaje del dia (banco verificado; 70% internacional / 30% peruano) ---
 $personajes = @()
 try {
   foreach ($ln in (Get-Content (Join-Path $base "web\bancos\personajes.txt") -Encoding UTF8)) {
     if (-not $ln.Trim()) { continue }
     $x = $ln.Split("|")
-    if ($x.Count -ge 3) { $personajes += ,$x }
+    if ($x.Count -ge 6) { $personajes += ,$x }
   }
 } catch { }
 if ($personajes.Count -gt 0) {
-  $diaP = (Get-Date).DayOfYear
-  $pj = $personajes[($diaP - 1) % $personajes.Count]
-  $cacheRuta = Join-Path $base "web\portada\datos\personajes.json"
-  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $cacheRuta) | Out-Null
-  $cacheP = @{}
-  if (Test-Path $cacheRuta) {
-    try {
-      $prev = Get-Content $cacheRuta -Raw -Encoding UTF8 | ConvertFrom-Json
-      foreach ($x in $prev) { $cacheP[[string]$x.titulo] = $x }
-    } catch { }
-  }
-  $tituloP = [string]$pj[0]
-  $infoP = $null
-  if ($cacheP.ContainsKey($tituloP)) { $infoP = $cacheP[$tituloP] }
-  else {
-    try {
-      $urlW = "https://es.wikipedia.org/api/rest_v1/page/summary/" + [uri]::EscapeDataString($tituloP)
-      $jW = Invoke-RestMethod -Uri $urlW -TimeoutSec 25 -Headers @{ "User-Agent" = "ActualidadEconomica/1.0 (h----------.com)" }
-      $infoP = [pscustomobject]@{
-        titulo = $tituloP
-        nombre = $(if ($jW.title) { $jW.title } else { $tituloP })
-        extracto = $(if ($jW.extract) { $jW.extract } else { $pj[2] })
-        imagen = $(if ($jW.thumbnail) { $jW.thumbnail.source } else { $null })
-        url = $(if ($jW.content_urls) { $jW.content_urls.desktop.page } else { "https://es.wikipedia.org/wiki/" + [uri]::EscapeDataString($tituloP) })
-      }
-      $cacheP[$tituloP] = $infoP
-      @($cacheP.Keys | ForEach-Object { $cacheP[$_] }) | ConvertTo-Json -Depth 4 | Set-Content $cacheRuta -Encoding UTF8
-    } catch {
-      $infoP = [pscustomobject]@{ titulo = $tituloP; nombre = $tituloP; extracto = $pj[2]; imagen = $null; url = "https://es.wikipedia.org/wiki/" + [uri]::EscapeDataString($tituloP) }
+  $rutaEstadoPj = Join-Path $base "web\portada\datos\personajes_usados.json"
+  $usadosPj = @()
+  try {
+    if (Test-Path $rutaEstadoPj) {
+      $stPj = Get-Content $rutaEstadoPj -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($x in @($stPj.usadas)) { if ($null -ne $x) { $usadosPj += [int]$x } }
     }
-  }
+  } catch { $usadosPj = @() }
+  $usadosPj = @($usadosPj | Where-Object { $_ -ge 0 -and $_ -lt $personajes.Count } | Select-Object -Unique)
+  if ($usadosPj.Count -ge $personajes.Count) { $usadosPj = @() }
+
+  $idxPe = @(0..($personajes.Count - 1) | Where-Object { $personajes[$_][4] -eq "PE" -and $usadosPj -notcontains $_ })
+  $idxInt = @(0..($personajes.Count - 1) | Where-Object { $personajes[$_][4] -ne "PE" -and $usadosPj -notcontains $_ })
+  $poolPj = $idxInt
+  if ($idxPe.Count -gt 0 -and (Get-Random -Minimum 0 -Maximum 100) -lt 30) { $poolPj = $idxPe }
+  if ($poolPj.Count -eq 0) { $poolPj = $idxInt }
+  if ($poolPj.Count -eq 0) { $poolPj = $idxPe }
+  if ($poolPj.Count -eq 0) { $poolPj = @(0..($personajes.Count - 1)) }
+  $idxPj = $poolPj[(Get-Random -Minimum 0 -Maximum $poolPj.Count)]
+  $pj = $personajes[$idxPj]
+  $usadosPj += $idxPj
+  try {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $rutaEstadoPj) | Out-Null
+    [IO.File]::WriteAllText($rutaEstadoPj, (@{ usadas = @($usadosPj) } | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding($false)))
+    Write-Host ("personaje: mostrados " + $usadosPj.Count + " de " + $personajes.Count)
+  } catch { }
+
+  $nombrePj = $pj[0]; $rolPj = $pj[1]; $descPj = $pj[2]; $urlPj = $pj[3]; $imgPj = $pj[5]
   $cardPj = '<div class="ae-tarjeta"><h3>' + $icoPj + 'Personaje del d' + [char]0x00ED + 'a</h3>' + "`n"
-  $imgPj = [string]$infoP.imagen
-  if ($imgPj -and $imgPj.Contains('upload.wikimedia.org')) { $imgPj = $imgPj.Replace('upload.wikimedia.org', 'thumb.wikimedia.org') }
-  if ($imgPj) { $cardPj += '<img src="' + (Esc $imgPj) + '" alt="' + (Esc $infoP.nombre) + '" style="width:100%;max-width:180px;float:left;margin:0 14px 8px 0;border-radius:8px;" />' + "`n" }
-  $cardPj += '<div style="font-family:Georgia,''Times New Roman'',serif;font-size:20px;font-weight:700;line-height:1.25;">' + (Esc $infoP.nombre) + '</div>' + "`n" +
-    '<p style="font-size:14px;color:#333333;margin:6px 0 4px;">' + (Esc $pj[2]) + ' <a href="' + (Esc $infoP.url) + '" target="_blank" rel="noopener" style="color:#66C96D;font-weight:600;font-size:14px;">Conoce su historia ' + [char]0x2192 + '</a></p>' + "`n" +
+  if ($imgPj) { $cardPj += '<img src="' + (Esc $imgPj) + '" alt="' + (Esc $nombrePj) + '" loading="lazy" style="width:92px;height:92px;object-fit:cover;border-radius:50%;float:left;margin:0 14px 6px 0;" />' + "`n" }
+  $cardPj += '<div style="font-family:Georgia,''Times New Roman'',serif;font-size:20px;font-weight:700;line-height:1.25;">' + (Esc $nombrePj) + '</div>' + "`n" +
+    '<div style="font-style:italic;color:#555555;font-size:14px;margin:2px 0 6px;">' + (Esc $rolPj) + '</div>' + "`n" +
+    '<p style="font-size:14px;color:#333333;margin:0 0 8px;">' + (Esc $descPj) + '</p>' + "`n" +
+    '<a href="' + (Esc $urlPj) + '" target="_blank" rel="noopener" style="color:#66C96D;font-weight:600;font-size:14px;">Ver biograf' + [char]0x00ED + 'a en Wikipedia ' + [char]0x2192 + '</a>' + "`n" +
     '</div>'
   $c = Replace-Tarjeta $c 'Personaje del d' $cardPj
-  Write-Host ("personaje actualizado: " + $infoP.nombre)
+  Write-Host ("personaje actualizado: " + $nombrePj + " | " + $rolPj)
 }
 
 # --- ultimos videos (YouTube: 3 ultimos, con reproduccion en la pagina) ---
