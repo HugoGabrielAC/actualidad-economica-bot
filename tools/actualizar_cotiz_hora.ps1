@@ -440,3 +440,8 @@ try {
   $scriptPagina = Join-Path $PSScriptRoot "actualizar_pagina_cifras.ps1"
   if (Test-Path $scriptPagina) { & $scriptPagina }
 } catch { Write-Host ("pagina cifras: " + $_.Exception.Message) }
+# --- pagina Podcast ---
+try {
+  $scriptPodcast = Join-Path $PSScriptRoot "crear_pagina_podcast.ps1"
+  if (Test-Path $scriptPodcast) { & $scriptPodcast }
+} catch { Write-Host ("pagina podcast: " + $_.Exception.Message) }
