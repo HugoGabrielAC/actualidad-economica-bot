@@ -56,6 +56,7 @@ $rin = Serie "PD04650MD" 120
 $pbi = Serie "PN02507AQ" 1100
 $des = Serie "PN38063GM" 420
 $fis = Serie "PN39524FM" 420
+$exp = Serie "PN38714BM" 900
 $div = Invoke-RestMethod -Uri "https://open.er-api.com/v6/latest/USD" -TimeoutSec 30
 $pen = [double]$div.rates.PEN
 
@@ -71,6 +72,7 @@ $tarjetas += @{ t = 'Riesgo pa' + $i + 's (EMBI)'; v = (Fmt (Ult $rie) 0) + ' pb
 $tarjetas += @{ t = 'Reservas internacionales'; v = 'US$ ' + (Fmt (Ult $rin) 0) + ' M'; ch = (Spark (Ultimos $rin 20)); f = 'BCRP - serie PD04650MD' }
 $tarjetas += @{ t = 'PBI (var. anual)'; v = (Fmt (Ult $pbi) 1) + ' %'; ch = (Spark (Ultimos $pbi 10)); f = 'BCRP - serie PN02507AQ' }
 $tarjetas += @{ t = 'Desempleo (Lima)'; v = (Fmt (Ult $des) 1) + ' %'; ch = (Spark (Ultimos $des 12)); f = 'BCRP - serie PN38063GM' }
+$tarjetas += @{ t = 'Exportaciones (millones US$)'; v = 'US$ ' + (Fmt (Ult $exp) 0); ch = (Spark (Ultimos $exp 12)); f = 'BCRP - serie PN38714BM' }
 $tarjetas += @{ t = 'Resultado fiscal (% del PBI)'; v = (Fmt (Ult $fis) 1) + ' %'; ch = (Spark (Ultimos $fis 12)); f = 'BCRP - serie PN39524FM' }
 
 $html = '<div class="cifras-intro"><p>Los indicadores que sigue esta p' + $a + 'gina, con su serie reciente y la fuente original. Se actualizan de forma autom' + $a + 'tica con datos del Banco Central de Reserva del Per' + $u2 + ' y de los tipos de referencia internacionales.</p></div>'
@@ -79,6 +81,31 @@ foreach ($t in $tarjetas) {
   $html += '<div class="cifras-card"><div class="ct">' + $t.t + '</div><div class="cv">' + $t.v + '</div>' + $(if ($t.ch) { '<div class="cg">' + $t.ch + '</div>' } else { '' }) + '<div class="cf">' + $t.f + '</div></div>'
 }
 $html += '</div>'
+
+# --- CSV descargable ---
+$filas = @()
+$filas += 'indicador;valor;fuente;actualizado'
+foreach ($t in $tarjetas) {
+  $filas += ($t.t + ';' + $t.v + ';' + $t.f + ';' + (Get-Date).ToString('yyyy-MM-dd'))
+}
+$csv = ($filas -join "`r`n")
+$rutaCsv = Join-Path $base 'web\portada\datos\peru-en-cifras.csv'
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $rutaCsv) | Out-Null
+[IO.File]::WriteAllText($rutaCsv, $csv, (New-Object Text.UTF8Encoding($true)))
+$urlCsv = 'https://raw.githubusercontent.com/HugoGabrielAC/actualidad-economica-bot/main/web/portada/datos/peru-en-cifras.csv'
+try {
+  $bytes = [IO.File]::ReadAllBytes($rutaCsv)
+  $hSubida = @{
+    'Authorization' = 'Basic ' + $basico
+    'Content-Disposition' = 'attachment; filename="peru-en-cifras.csv"'
+    'Content-Type' = 'text/csv'
+    'User-Agent' = 'Actualidad Economica (h----------.com)'
+  }
+  $media = Invoke-RestMethod -Uri ('https://' + $domain + '/wp-json/wp/v2/media') -Method Post -Headers $hSubida -Body $bytes -TimeoutSec 90
+  if ($media.source_url) { $urlCsv = [string]$media.source_url }
+} catch { }
+$html += '<div class="cifras-descarga"><a href="' + $urlCsv + '" download>Descargar datos (CSV) ' + [char]0x2193 + '</a></div>'
+
 $html += '<p class="cifras-nota">' + [char]0x00DA + 'ltima actualizaci' + $o + 'n: ' + (Get-Date).ToString("dd/MM/yyyy HH:mm") + '. Las series hist' + $o + 'ricas y los metadatos se consultan en el portal del BCRP.</p>'
 
 $css = '.cifras-intro{font-size:17px;line-height:1.7;color:#2A352E;margin:0 0 22px;max-width:860px;}' + "`n" +
@@ -88,6 +115,9 @@ $css = '.cifras-intro{font-size:17px;line-height:1.7;color:#2A352E;margin:0 0 22
 '.cifras-card .cv{font-family:"Archivo",Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:28px;font-weight:600;color:#14231A;line-height:1.1;}' + "`n" +
 '.cifras-card .cg{margin:10px 0 4px;}' + "`n" +
 '.cifras-card .cf{font-size:11px;color:#8A7F63;margin-top:6px;}' + "`n" +
+'.cifras-descarga{margin:18px 0 0;}' + "`n" +
+'.cifras-descarga a{display:inline-block;font-size:14px;font-weight:600;color:#2E6B3E;text-decoration:none;border:1px solid #66C96D;border-radius:8px;padding:8px 14px;}' + "`n" +
+'.cifras-descarga a:hover{background:#66C96D;color:#FFFFFF;}' + "`n" +
 '.cifras-nota{font-size:12px;color:#8A7F63;margin:22px 0 0;font-style:italic;}' + "`n" +
 '@media (max-width:900px){.cifras-grid{grid-template-columns:1fr 1fr;}}' + "`n" +
 '@media (max-width:600px){.cifras-grid{grid-template-columns:1fr;}}' + "`n"
