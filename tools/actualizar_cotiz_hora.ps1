@@ -266,44 +266,43 @@ document.querySelectorAll('.ae-opcion').forEach(function(b){b.addEventListener('
   }
 }
 
-# --- frase del dia ---
-$frases = @()
+# --- dato del dia ---
+$icoDato = '<svg class="ae-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1B5E20" stroke-width="2" stroke-linecap="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M2 20h20"/></svg>'
+$datosDia = @()
 try {
-  foreach ($ln in (Get-Content (Join-Path $base "web\bancos\frases.txt") -Encoding UTF8)) {
+  foreach ($ln in (Get-Content (Join-Path $base "web\bancos\datos.txt") -Encoding UTF8)) {
     if (-not $ln.Trim()) { continue }
     $x = $ln.Split("|")
-    if ($x.Count -ge 4) { $frases += ,$x }
+    if ($x.Count -ge 3) { $datosDia += ,$x }
   }
 } catch { }
-if ($frases.Count -gt 0) {
-  # eleccion aleatoria sin repetir hasta agotar el banco
-  $rutaEstadoF = Join-Path $base "web\portada\datos\frases_usadas.json"
-  $usadasF = @()
+if ($datosDia.Count -gt 0) {
+  $rutaEstadoD = Join-Path $base "web\portada\datos\datos_usados.json"
+  $usadosD = @()
   try {
-    if (Test-Path $rutaEstadoF) {
-      $stF = Get-Content $rutaEstadoF -Raw -Encoding UTF8 | ConvertFrom-Json
-      foreach ($x in @($stF.usadas)) { if ($null -ne $x) { $usadasF += [int]$x } }
+    if (Test-Path $rutaEstadoD) {
+      $stD = Get-Content $rutaEstadoD -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($x in @($stD.usadas)) { if ($null -ne $x) { $usadosD += [int]$x } }
     }
-  } catch { $usadasF = @() }
-  $usadasF = @($usadasF | Where-Object { $_ -ge 0 -and $_ -lt $frases.Count } | Select-Object -Unique)
-  if ($usadasF.Count -ge $frases.Count) { $usadasF = @() }
-  $disponiblesF = @(0..($frases.Count - 1) | Where-Object { $usadasF -notcontains $_ })
-  if ($disponiblesF.Count -eq 0) { $disponiblesF = @(0..($frases.Count - 1)) }
-  $idxF = $disponiblesF[(Get-Random -Minimum 0 -Maximum $disponiblesF.Count)]
-  $fr = $frases[$idxF]
-  $usadasF += $idxF
+  } catch { $usadosD = @() }
+  $usadosD = @($usadosD | Where-Object { $_ -ge 0 -and $_ -lt $datosDia.Count } | Select-Object -Unique)
+  if ($usadosD.Count -ge $datosDia.Count) { $usadosD = @() }
+  $dispD = @(0..($datosDia.Count - 1) | Where-Object { $usadosD -notcontains $_ })
+  if ($dispD.Count -eq 0) { $dispD = @(0..($datosDia.Count - 1)) }
+  $idxD = $dispD[(Get-Random -Minimum 0 -Maximum $dispD.Count)]
+  $dD = $datosDia[$idxD]
+  $usadosD += $idxD
   try {
-    [IO.File]::WriteAllText($rutaEstadoF, (@{ usadas = @($usadasF) } | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding($false)))
-    Write-Host ("frase: indice " + $idxF + " | mostradas " + $usadasF.Count + " de " + $frases.Count)
-  } catch { Write-Host ("no se pudo guardar el estado de frases: " + $_.Exception.Message) }
-  $cardFrase = '<div class="ae-tarjeta"><h3>' + $icoFrase + 'Frase del d' + [char]0x00ED + 'a</h3>' + "`n" +
-    '<div style="font-family:Georgia,''Times New Roman'',serif;font-style:italic;font-size:22px;line-height:1.35;margin:2px 0 4px;">' + (Esc $fr[0]) + '</div>' + "`n" +
-    '<div style="font-weight:700;margin-top:10px;font-size:16px;">' + (Esc $fr[1]) + '</div>' + "`n" +
-    '<div style="font-size:13px;color:#777777;font-style:italic;margin:2px 0 14px;">' + (Esc $fr[3]) + '</div>' + "`n" +
-    '<div style="font-size:15px;color:#333333;line-height:1.6;border-top:1px solid #E3E3E3;padding-top:14px;">' + (Esc $fr[2]) + '</div>' + "`n" +
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $rutaEstadoD) | Out-Null
+    [IO.File]::WriteAllText($rutaEstadoD, (@{ usadas = @($usadosD) } | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding($false)))
+  } catch { }
+  $cardDato = '<div class="ae-tarjeta ae-dato"><h3>' + $icoDato + 'Dato del d' + [char]0x00ED + 'a</h3>' + "`n" +
+    '<div class="ae-dato-val">' + (Esc $dD[0]) + '</div>' + "`n" +
+    '<p class="ae-dato-txt">' + (Esc $dD[1]) + '</p>' + "`n" +
+    '<div class="ae-dato-fuente">Fuente: ' + (Esc $dD[2]) + '</div>' + "`n" +
     '</div>'
-  $c = Replace-Tarjeta $c 'Frase del d' $cardFrase
-  Write-Host ("frase actualizada: " + $fr[1])
+  $c = Replace-Tarjeta $c 'Frase del d' $cardDato
+  Write-Host ("dato del dia: " + $dD[0] + " | mostrados " + $usadosD.Count + " de " + $datosDia.Count)
 }
 
 # --- personaje del dia (banco verificado; 70% internacional / 30% peruano) ---
