@@ -41,17 +41,37 @@ try {
 } catch { }
 
 $e0 = $eps[0]
+# mapa de videos con pagina de transcripcion
+$mapaPag = @{}
+try {
+  $rutaMapa = Join-Path $base 'web\portada\datos\podcast_paginas.json'
+  if (Test-Path $rutaMapa) {
+    $mj = Get-Content $rutaMapa -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($prop in $mj.PSObject.Properties) { $mapaPag[$prop.Name] = [string]$prop.Value }
+  }
+} catch { }
+function UrlEp([string]$id) {
+  if ($mapaPag.ContainsKey($id)) { return 'https://hugogabrielamarillo.com/podcast/' + $mapaPag[$id] + '/' }
+  return 'https://www.youtube.com/watch?v=' + $id
+}
+
 $lista = ''
 for ($k = 1; $k -lt $eps.Count; $k++) {
   $e = $eps[$k]
-  $lista += '<div class="ep"><div class="mini"><img src="https://i.ytimg.com/vi/' + $e.id + '/mqdefault.jpg" alt=""></div><div><p class="f">' + $e.fecha + '</p><h3><a href="https://www.youtube.com/watch?v=' + $e.id + '" target="_blank" rel="noopener">' + [System.Net.WebUtility]::HtmlEncode($e.titulo) + '</a></h3></div></div>' + "`n"
+  $destino = UrlEp $e.id
+  $extra = ''
+  if ($mapaPag.ContainsKey($e.id)) { $extra = ' <span class="ep-tag">transcripci' + $oc + 'n</span>' }
+  $lista += '<div class="ep"><div class="mini"><img src="https://i.ytimg.com/vi/' + $e.id + '/mqdefault.jpg" alt=""></div><div><p class="f">' + $e.fecha + '</p><h3><a href="' + $destino + '">' + [System.Net.WebUtility]::HtmlEncode($e.titulo) + '</a>' + $extra + '</h3></div></div>' + "`n"
 }
+
+$btnTransc = ''
+if ($mapaPag.ContainsKey($e0.id)) { $btnTransc = '<a class="pod-btn pod-borde" href="' + (UrlEp $e0.id) + '">Leer la transcripci' + $oc + 'n</a>' }
 
 $html = '<div class="pod-intro"><p>Los episodios del canal, con su t' + $ic + 'tulo y su fecha. Cada video enlaza al an' + $ac + 'lisis escrito cuando existe, para leer lo que se dijo o volver al punto exacto.</p></div>' +
 '<div class="pod-destacado"><div class="pod-video"><img src="https://i.ytimg.com/vi/' + $e0.id + '/maxresdefault.jpg" alt=""><div class="pod-play"><span>' + [char]0x25B6 + '</span></div>' + $(if ($e0.dur) { '<div class="pod-dur">' + $e0.dur + '</div>' } else { '' }) + '</div>' +
 '<div class="pod-info"><p class="pod-meta">' + [char]0x00DA + 'ltimo episodio - ' + $e0.fecha + '</p><h2 class="pod-titulo">' + [System.Net.WebUtility]::HtmlEncode($e0.titulo) + '</h2>' +
 '<p class="pod-desc">Un episodio nuevo cada d' + $ic + 'a. El an' + $ac + 'lisis completo, con las cifras y las fuentes, est' + $ac + ' en la secci' + $oc + 'n de an' + $ac + 'lisis.</p>' +
-'<div class="pod-botones"><a class="pod-btn pod-verde" href="https://www.youtube.com/watch?v=' + $e0.id + '" target="_blank" rel="noopener">Ver en YouTube ' + [char]0x2192 + '</a><a class="pod-btn pod-borde" href="https://hugogabrielamarillo.com/analisis-economico/">Ver todos los an' + $ac + 'lisis</a></div></div></div>' +
+'<div class="pod-botones"><a class="pod-btn pod-verde" href="https://www.youtube.com/watch?v=' + $e0.id + '" target="_blank" rel="noopener">Ver en YouTube ' + [char]0x2192 + '</a>' + $btnTransc + '<a class="pod-btn pod-borde" href="https://hugogabrielamarillo.com/analisis-economico/">Ver todos los an' + $ac + 'lisis</a></div></div></div>' +
 '<div class="pod-seccion"><h2>Episodios anteriores</h2><div class="pod-lista">' + $lista + '</div></div>'
 
 $css = '.pod-intro{font-size:17px;line-height:1.7;color:#2A352E;margin:0 0 22px;max-width:820px;}' + "`n" +
