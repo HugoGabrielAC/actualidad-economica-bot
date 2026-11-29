@@ -436,3 +436,8 @@ try {
   $scriptCifras = Join-Path $PSScriptRoot "actualizar_peru_cifras.ps1"
   if (Test-Path $scriptCifras) { & $scriptCifras }
 } catch { Write-Host ("peru cifras: " + $_.Exception.Message) }
+# --- pagina Peru en cifras ---
+try {
+  $scriptPagina = Join-Path $PSScriptRoot "actualizar_pagina_cifras.ps1"
+  if (Test-Path $scriptPagina) { & $scriptPagina }
+} catch { Write-Host ("pagina cifras: " + $_.Exception.Message) }
