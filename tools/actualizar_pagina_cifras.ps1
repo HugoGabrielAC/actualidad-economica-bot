@@ -120,6 +120,7 @@ try {
   if ($media.source_url) { $urlCsv = [string]$media.source_url }
 } catch { }
 $html += '<div class="cifras-descarga"><a href="' + $urlCsv + '" download>Descargar datos (CSV) ' + [char]0x2193 + '</a></div>'
+$html += '<p class="cifras-conv"><a href="https://hugogabrielamarillo.com/conversor-de-divisas/">Convertir divisas con el tipo de cambio de hoy ' + [char]0x2192 + '</a></p>'
 
 $html += '<p class="cifras-nota">' + [char]0x00DA + 'ltima actualizaci' + $o + 'n: ' + (Get-Date).ToString("dd/MM/yyyy HH:mm") + '. Las series hist' + $o + 'ricas y los metadatos se consultan en el portal del BCRP.</p>'
 
@@ -133,7 +134,9 @@ $css = '.cifras-intro{font-size:17px;line-height:1.7;color:#2A352E;margin:0 0 22
 '.cifras-descarga{margin:18px 0 0;}' + "`n" +
 '.cifras-descarga a{display:inline-block;font-size:14px;font-weight:600;color:#2E6B3E;text-decoration:none;border:1px solid #66C96D;border-radius:8px;padding:8px 14px;}' + "`n" +
 '.cifras-descarga a:hover{background:#66C96D;color:#FFFFFF;}' + "`n" +
-'.cifras-nota{font-size:12px;color:#8A7F63;margin:22px 0 0;font-style:italic;}' + "`n" +
+'.cifras-conv{margin:14px 0 0;}
+.cifras-conv a{font-size:14px;font-weight:600;color:#2E6B3E;text-decoration:none;border-bottom:1px solid #66C96D;}
+.cifras-nota{font-size:12px;color:#8A7F63;margin:22px 0 0;font-style:italic;}' + "`n" +
 '@media (max-width:900px){.cifras-grid{grid-template-columns:1fr 1fr;}}' + "`n" +
 '@media (max-width:600px){.cifras-grid{grid-template-columns:1fr;}}' + "`n"
 
