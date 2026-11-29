@@ -75,6 +75,21 @@ $tarjetas += @{ t = 'Desempleo (Lima)'; v = (Fmt (Ult $des) 1) + ' %'; ch = (Spa
 $tarjetas += @{ t = 'Exportaciones (millones US$)'; v = 'US$ ' + (Fmt (Ult $exp) 0); ch = (Spark (Ultimos $exp 12)); f = 'BCRP - serie PN38714BM' }
 $tarjetas += @{ t = 'Resultado fiscal (% del PBI)'; v = (Fmt (Ult $fis) 1) + ' %'; ch = (Spark (Ultimos $fis 12)); f = 'BCRP - serie PN39524FM' }
 
+# Deuda publica: dato anual/manual desde archivo de configuracion
+$deudaVal = $null; $deudaPeriodo = ''; $deudaFuente = ''
+try {
+  $rutaDeuda = Join-Path $base 'web\portada\datos\deuda_publica.json'
+  if (Test-Path $rutaDeuda) {
+    $dj = Get-Content $rutaDeuda -Raw -Encoding UTF8 | ConvertFrom-Json
+    $deudaVal = [double]$dj.valor
+    $deudaPeriodo = [string]$dj.periodo
+    $deudaFuente = [string]$dj.fuente
+  }
+} catch { }
+if ($null -ne $deudaVal) {
+  $tarjetas += @{ t = ('Deuda p' + $u2 + 'blica (% del PBI)'); v = (Fmt $deudaVal 1) + ' %'; ch = ''; f = ($deudaFuente + ' - ' + $deudaPeriodo) }
+}
+
 $html = '<div class="cifras-intro"><p>Los indicadores que sigue esta p' + $a + 'gina, con su serie reciente y la fuente original. Se actualizan de forma autom' + $a + 'tica con datos del Banco Central de Reserva del Per' + $u2 + ' y de los tipos de referencia internacionales.</p></div>'
 $html += '<div class="cifras-grid">'
 foreach ($t in $tarjetas) {
