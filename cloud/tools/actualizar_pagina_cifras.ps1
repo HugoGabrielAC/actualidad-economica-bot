@@ -122,6 +122,16 @@ try {
 $html += '<div class="cifras-descarga"><a href="' + $urlCsv + '" download>Descargar datos (CSV) ' + [char]0x2193 + '</a></div>'
 $html += '<p class="cifras-conv"><a href="https://hugogabrielamarillo.com/conversor-de-divisas/">Convertir divisas con el tipo de cambio de hoy ' + [char]0x2192 + '</a></p>'
 
+# --- mapa interactivo de pobreza por departamento (fragmento generado aparte) ---
+$rutaMapa = Join-Path $base 'web\portada\datos\mapa_pobreza.html'
+if (Test-Path $rutaMapa) {
+  $fragMapa = [IO.File]::ReadAllText($rutaMapa, [Text.Encoding]::UTF8)
+  $html += '<!-- wp:html -->' + $fragMapa + '<!-- /wp:html -->'
+  Write-Host 'mapa de pobreza incluido'
+} else {
+  Write-Host 'aviso: falta mapa_pobreza.html'
+}
+
 $html += '<p class="cifras-nota">' + [char]0x00DA + 'ltima actualizaci' + $o + 'n: ' + (Get-Date).ToString("dd/MM/yyyy HH:mm") + '. Las series hist' + $o + 'ricas y los metadatos se consultan en el portal del BCRP.</p>'
 
 $css = '.cifras-intro{font-size:17px;line-height:1.7;color:#2A352E;margin:0 0 22px;max-width:860px;}' + "`n" +
