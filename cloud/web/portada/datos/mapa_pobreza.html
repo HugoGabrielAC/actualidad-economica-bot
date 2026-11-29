@@ -95,9 +95,10 @@
     var p = el.getAttribute('data-p');
     var d = el.getAttribute('data-d');
     var r = rangos[k];
-    var extra = 'Puesto ' + r + ' de ' + total + ' en incidencia de pobreza.';
+    var num = parseFloat(p.replace(',', '.'));
+    var extra = num >= 27.6 ? 'Por encima del promedio nacional (27,6 %).' : 'Por debajo del promedio nacional (27,6 %).';
     if (k === 'LIMA') { extra = 'Lima provincias. Lima Metropolitana registró 27,6 %.'; }
-    if (k === 'CALLAO') { extra = 'Provincia Constitucional del Callao.'; }
+    if (k === 'CALLAO') { extra = 'Provincia Constitucional del Callao, por encima del promedio nacional.'; }
     pinta(n, p + ' %', (d.indexOf('+') === 0 ? '+' + d.substring(1) : d.replace('-', '−')) + ' pp frente a 2023', 'Puesto ' + r + ' de ' + total, extra, d.indexOf('+') === 0);
     var prev = mapa.querySelector('.m.activo');
     if (prev) { prev.classList.remove('activo'); }
