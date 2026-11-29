@@ -132,6 +132,16 @@ if (Test-Path $rutaMapa) {
   Write-Host 'aviso: falta mapa_pobreza.html'
 }
 
+# --- comparativo internacional (fragmento generado aparte) ---
+$rutaComp = Join-Path $base 'web\portada\datos\comparativo.html'
+if (Test-Path $rutaComp) {
+  $fragComp = [IO.File]::ReadAllText($rutaComp, [Text.Encoding]::UTF8)
+  $html += '<!-- wp:html -->' + $fragComp + '<!-- /wp:html -->'
+  Write-Host 'comparativo internacional incluido'
+} else {
+  Write-Host 'aviso: falta comparativo.html'
+}
+
 $html += '<p class="cifras-nota">' + [char]0x00DA + 'ltima actualizaci' + $o + 'n: ' + (Get-Date).ToString("dd/MM/yyyy HH:mm") + '. Las series hist' + $o + 'ricas y los metadatos se consultan en el portal del BCRP.</p>'
 
 $css = '.cifras-intro{font-size:17px;line-height:1.7;color:#2A352E;margin:0 0 22px;max-width:860px;}' + "`n" +
