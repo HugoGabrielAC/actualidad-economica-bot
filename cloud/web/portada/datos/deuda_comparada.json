@@ -1,0 +1,15 @@
+{
+  "periodo": "2025",
+  "etiqueta": "cierre 2025",
+  "fuente": "FMI, Monitor Fiscal, octubre de 2025",
+  "nota": "Deuda del gobierno general. La cifra de Perú que usa el panel de deuda pública de esta página (30,1 %) procede del MEF con una definición más estrecha, la deuda bruta del sector público no financiero, y por eso difiere de la del FMI.",
+  "valores": {
+    "ARG": 78.8,
+    "BRA": 91.4,
+    "CHL": 42.7,
+    "COL": 60.0,
+    "MEX": 58.9,
+    "PER": 32.1,
+    "LCN": 73.1
+  }
+}
