@@ -90,7 +90,19 @@ if ($null -ne $deudaVal) {
   $tarjetas += @{ t = ('Deuda p' + $u2 + 'blica (% del PBI)'); v = (Fmt $deudaVal 1) + ' %'; ch = ''; f = ($deudaFuente + ' - ' + $deudaPeriodo) }
 }
 
+# --- comparativo internacional (va arriba, antes de las tarjetas) ---
+$bloqueComp = ''
+$rutaComp = Join-Path $base 'web\portada\datos\comparativo.html'
+if (Test-Path $rutaComp) {
+  $fragComp = [IO.File]::ReadAllText($rutaComp, [Text.Encoding]::UTF8)
+  $bloqueComp = '<!-- wp:html -->' + $fragComp + '<!-- /wp:html -->'
+  Write-Host 'comparativo internacional incluido'
+} else {
+  Write-Host 'aviso: falta comparativo.html'
+}
+
 $html = '<div class="cifras-intro"><p>Los indicadores que sigue esta p' + $a + 'gina, con su serie reciente y la fuente original. Se actualizan de forma autom' + $a + 'tica con datos del Banco Central de Reserva del Per' + $u2 + ' y de los tipos de referencia internacionales.</p></div>'
+$html += $bloqueComp
 $html += '<div class="cifras-grid">'
 foreach ($t in $tarjetas) {
   $html += '<div class="cifras-card"><div class="ct">' + $t.t + '</div><div class="cv">' + $t.v + '</div>' + $(if ($t.ch) { '<div class="cg">' + $t.ch + '</div>' } else { '' }) + '<div class="cf">' + $t.f + '</div></div>'
@@ -132,15 +144,6 @@ if (Test-Path $rutaMapa) {
   Write-Host 'aviso: falta mapa_pobreza.html'
 }
 
-# --- comparativo internacional (fragmento generado aparte) ---
-$rutaComp = Join-Path $base 'web\portada\datos\comparativo.html'
-if (Test-Path $rutaComp) {
-  $fragComp = [IO.File]::ReadAllText($rutaComp, [Text.Encoding]::UTF8)
-  $html += '<!-- wp:html -->' + $fragComp + '<!-- /wp:html -->'
-  Write-Host 'comparativo internacional incluido'
-} else {
-  Write-Host 'aviso: falta comparativo.html'
-}
 
 $html += '<p class="cifras-nota">' + [char]0x00DA + 'ltima actualizaci' + $o + 'n: ' + (Get-Date).ToString("dd/MM/yyyy HH:mm") + '. Las series hist' + $o + 'ricas y los metadatos se consultan en el portal del BCRP.</p>'
 
