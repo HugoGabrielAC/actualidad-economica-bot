@@ -236,8 +236,7 @@ $html = '<div class="cifras-intl" id="datos-peru">' + "`n" +
   '<label class="intl-boton" for="intl-mas"><span class="cerrado">Ver los 19 indicadores ' + [char]0x2192 + '</span><span class="abierto">Mostrar menos ' + [char]0x2191 + '</span></label>' + "`n" +
   '<div class="intl-grid intl-resto">' + "`n" + $resto + '</div>' + "`n"
 
-$html += '</div>' + "`n" +
-  '<p class="intl-fuente">Fuentes: Banco Mundial, Indicadores del Desarrollo Mundial (actualizaci' + $acO + 'n de ' + $actualizado + '), para todos los indicadores salvo los dos que se detallan; FMI, Monitor Fiscal de octubre de 2025, para deuda p' + $acU + 'blica; J.P. Morgan, EMBI Global Diversified difundido por el Banco Central de la Rep' + $acU + 'blica Dominicana, para riesgo pa' + $acI + 's. Cada cuadro indica el a' + $acN + 'o del dato: algunos indicadores se publican con dos o tres a' + $acN + 'os de retraso, por eso conviene leer la fecha antes que la barra.</p>' + "`n" +
+$html += '<p class="intl-fuente">Fuentes: Banco Mundial, Indicadores del Desarrollo Mundial (actualizaci' + $acO + 'n de ' + $actualizado + '), para todos los indicadores salvo los dos que se detallan; FMI, Monitor Fiscal de octubre de 2025, para deuda p' + $acU + 'blica; J.P. Morgan, EMBI Global Diversified difundido por el Banco Central de la Rep' + $acU + 'blica Dominicana, para riesgo pa' + $acI + 's. Cada cuadro indica el a' + $acN + 'o del dato: algunos indicadores se publican con dos o tres a' + $acN + 'os de retraso, por eso conviene leer la fecha antes que la barra.</p>' + "`n" +
   $(if ($notas.Count -gt 0) { '<p class="intl-fuente">Precisiones: ' + ($notas -join ' ') + '</p>' + "`n" } else { '' }) +
   '</div>'
 
