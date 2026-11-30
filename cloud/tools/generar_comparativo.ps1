@@ -1,15 +1,16 @@
-# Comparativo internacional: Peru frente a America Latina (Banco Mundial, WDI)
+# Comparativo internacional: Peru frente a America Latina
+# Fuentes: Banco Mundial (WDI), FMI (Monitor Fiscal) y J.P. Morgan (EMBI)
 # Salida: web/portada/datos/comparativo.html
 $ErrorActionPreference = "Stop"
 $base = "D:\OpenCode_Gabriel"
 $cultura = [System.Globalization.CultureInfo]::GetCultureInfo("es-ES")
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 
-$acU = [char]0x00FA   # u acentuada
-$acE = [char]0x00E9   # e acentuada
-$acI = [char]0x00ED   # i acentuada
-$acO = [char]0x00F3   # o acentuada
-$acA = [char]0x00E1   # a acentuada
+$acU = [char]0x00FA
+$acE = [char]0x00E9
+$acI = [char]0x00ED
+$acO = [char]0x00F3
+$acA = [char]0x00E1
 
 $paises = @(
   @{ c = 'PER'; n = ('Per' + $acU); b = 'pe' },
@@ -46,26 +47,14 @@ function Datos($json, [string]$iso) {
   return $h
 }
 
-function Panel([string]$titulo, $filas, [string]$sufijo, [int]$dec, [string]$nota, [string]$prefijo = '') {
-  $anio = 0
-  $base = $null
-  foreach ($f in $filas) { if ($f.per) { $base = $f.serie } }
-  if (-not $base) { foreach ($f in $filas) { if ($f.serie -and $f.serie.Count -gt 0) { $base = $f.serie; break } } }
-  if (-not $base) { return '' }
-  foreach ($k in $base.Keys) { $v = [int]$k; if ($v -gt $anio) { $anio = $v } }
-  if ($anio -eq 0) { return '' }
-  $usar = @()
-  foreach ($f in $filas) {
-    $v = $null
-    if ($f.serie.ContainsKey([string]$anio)) { $v = $f.serie[[string]$anio] }
-    $usar += @{ n = $f.n; b = $f.b; v = $v; per = $f.per; lac = $f.lac }
-  }
+# ---------------------------------------------------------------- dibujo
+function Render([string]$titulo, [string]$etiqueta, $items, [string]$sufijo, [int]$dec, [string]$prefijo, [string]$nota) {
+  if (-not $items -or $items.Count -eq 0) { return '' }
   $max = 0.0
-  foreach ($f in $usar) { if ($null -ne $f.v -and [Math]::Abs($f.v) -gt $max) { $max = [Math]::Abs($f.v) } }
+  foreach ($f in $items) { if ($null -ne $f.v -and [Math]::Abs($f.v) -gt $max) { $max = [Math]::Abs($f.v) } }
   if ($max -le 0) { return '' }
-  $ordenado = $usar | Sort-Object @{ Expression = { if ($null -eq $_.v) { -999 } else { $_.v } }; Descending = $true }
-
-  $h = '<div class="intl-panel"><h3>' + $titulo + ' (' + $anio + ')</h3>'
+  $ordenado = $items | Sort-Object @{ Expression = { if ($null -eq $_.v) { -999 } else { $_.v } }; Descending = $true }
+  $h = '<div class="intl-panel"><h3>' + $titulo + ' · ' + $etiqueta + '</h3>'
   foreach ($f in $ordenado) {
     $clase = 'intl-fila'
     if ($f.per) { $clase += ' per' }
@@ -80,11 +69,54 @@ function Panel([string]$titulo, $filas, [string]$sufijo, [int]$dec, [string]$not
     if ($f.b) { $bandera = '<img class="intl-flag" src="https://flagcdn.com/w20/' + $f.b + '.png" alt="" loading="lazy">' }
     $h += '<div class="' + $clase + '"><span class="intl-pais">' + $bandera + '<span class="intl-nombre">' + $f.n + '</span></span><span class="intl-barra"><i style="width:' + $ancho.ToString('0.0', $inv) + '%"></i></span><span class="intl-val">' + $txt + '</span></div>'
   }
-  if ($nota) { $h += '<p class="intl-nota">' + $nota + '</p>' }
+  if ($nota) { $script:notas += $nota }
   $h += '</div>'
   return $h
 }
 
+function Panel([string]$titulo, $filas, [string]$sufijo, [int]$dec, [string]$nota, [string]$prefijo = '') {
+  $anio = 0
+  $b = $null
+  foreach ($f in $filas) { if ($f.per) { $b = $f.serie } }
+  if (-not $b) { foreach ($f in $filas) { if ($f.serie -and $f.serie.Count -gt 0) { $b = $f.serie; break } } }
+  if (-not $b) { return '' }
+  foreach ($k in $b.Keys) { $v = [int]$k; if ($v -gt $anio) { $anio = $v } }
+  if ($anio -eq 0) { return '' }
+  $items = @()
+  foreach ($f in $filas) {
+    $v = $null
+    if ($f.serie.ContainsKey([string]$anio)) { $v = $f.serie[[string]$anio] }
+    $items += @{ n = $f.n; b = $f.b; v = $v; per = $f.per; lac = $f.lac }
+  }
+  return (Render $titulo ([string]$anio) $items $sufijo $dec $prefijo $nota)
+}
+
+function PanelJson([string]$titulo, [string]$ruta, [string]$sufijo, [int]$dec, [string]$prefijo, [string]$notaExtra) {
+  if (-not (Test-Path $ruta)) { return '' }
+  try { $j = Get-Content $ruta -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return '' }
+  $excluir = @()
+  if ($j.excluir) { $excluir = @($j.excluir) }
+  $items = @()
+  foreach ($p in $paises) {
+    if ($excluir -contains $p.c) { continue }
+    $v = $null
+    if ($j.valores.PSObject.Properties[$p.c]) { $v = [double]$j.valores.($p.c) }
+    if ($null -eq $v) { continue }
+    $items += @{ n = $p.n; b = $p.b; v = $v; per = ($p.c -eq 'PER'); lac = $false }
+  }
+  if ($j.valores.PSObject.Properties['LCN']) {
+    $items += @{ n = ('Am' + $acE + 'rica Latina'); b = ''; v = [double]$j.valores.LCN; per = $false; lac = $true }
+  }
+  if ($items.Count -eq 0) { return '' }
+  $etiqueta = '2026'
+  if ($j.etiqueta) { $etiqueta = [string]$j.etiqueta } elseif ($j.fecha) { $etiqueta = [string]$j.fecha } elseif ($j.periodo) { $etiqueta = [string]$j.periodo }
+  $nota = ''
+  if ($j.nota) { $nota = [string]$j.nota }
+  if ($notaExtra) { if ($nota) { $nota = $nota + ' ' + $notaExtra } else { $nota = $notaExtra } }
+  return (Render $titulo $etiqueta $items $sufijo $dec $prefijo $nota)
+}
+
+# ---------------------------------------------------------------- datos
 try {
   $inu = Bajar 'FP.CPI.TOTL.ZG' ($codigos + ';LCN')
   $pib = Bajar 'NY.GDP.MKTP.KD.ZG' ($codigos + ';LCN')
@@ -104,47 +136,34 @@ try {
   $actualizado = $meses[$d.Month - 1] + ' de ' + $d.Year
 } catch { }
 
-# --- series por pais ---
-$filasInu = @(); $filasPib = @(); $filasRin = @(); $filasRinPib = @(); $filasExp = @()
+$filasInu = @(); $filasPib = @()
 foreach ($p in $paises) {
   $filasInu += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = (Datos $inu $p.c) }
   $filasPib += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = (Datos $pib $p.c) }
-  $filasRin += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = (Datos $rin $p.c) }
-  $filasExp += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = (Datos $exp $p.c) }
 }
 $filasInu += @{ n = ('Am' + $acE + 'rica Latina'); b = ''; per = $false; lac = $true; serie = (Datos $inu 'LCN') }
 $filasPib += @{ n = ('Am' + $acE + 'rica Latina'); b = ''; per = $false; lac = $true; serie = (Datos $pib 'LCN') }
 
-# reservas sobre PBI nominal
-$rinPib = @{}
-foreach ($p in $paises) {
-  $sr = Datos $rin $p.c; $sg = Datos $gdp $p.c
-  $h = @{}
-  foreach ($k in $sr.Keys) {
-    if ($sg.ContainsKey($k) -and $sg[$k] -gt 0) { $h[$k] = $sr[$k] / $sg[$k] * 100.0 }
-  }
-  $rinPib[$p.c] = $h
-}
-foreach ($p in $paises) {
-  $filasRinPib += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = $rinPib[$p.c] }
-}
-
-# convertir montos a miles de millones
 function EnMilesMillones($h) {
   $o = @{}
   foreach ($k in $h.Keys) { $o[$k] = $h[$k] / 1000000000.0 }
   return $o
 }
-$rinMM = @{}; $expMM = @{}
-foreach ($p in $paises) { $rinMM[$p.c] = EnMilesMillones (Datos $rin $p.c); $expMM[$p.c] = EnMilesMillones (Datos $exp $p.c) }
-$filasRin = @(); $filasExp = @()
+
+$filasRin = @(); $filasExp = @(); $filasRinPib = @()
 foreach ($p in $paises) {
-  $filasRin += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = $rinMM[$p.c] }
-  $filasExp += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = $expMM[$p.c] }
+  $filasRin += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = (EnMilesMillones (Datos $rin $p.c)) }
+  $filasExp += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = (EnMilesMillones (Datos $exp $p.c)) }
+  $sr = Datos $rin $p.c; $sg = Datos $gdp $p.c
+  $h = @{}
+  foreach ($k in $sr.Keys) { if ($sg.ContainsKey($k) -and $sg[$k] -gt 0) { $h[$k] = $sr[$k] / $sg[$k] * 100.0 } }
+  $filasRinPib += @{ n = $p.n; b = $p.b; per = ($p.c -eq 'PER'); lac = $false; serie = $h }
 }
 
+# ---------------------------------------------------------------- armado
 $titulo = 'C' + $acO + 'mo est' + $acA + ' el Per' + $acU + ' frente a la regi' + $acO + 'n'
-$bajada = 'Los term' + $acO + 'metros para ubicar la econom' + $acI + 'a peruana en Am' + $acE + 'rica Latina: precios, actividad, reservas y exportaciones. Los pa' + $acI + 'ses se ordenan de mayor a menor.'
+$bajada = 'Los term' + $acO + 'metros para ubicar la econom' + $acI + 'a peruana en Am' + $acE + 'rica Latina: precios, actividad, reservas, exportaciones, deuda y riesgo pa' + $acI + 's. Los pa' + $acI + 'ses se ordenan de mayor a menor.'
+$notas = @()
 
 $html = '<div class="cifras-intl">' + "`n" +
   '<h2 class="intl-tit">' + $titulo + '</h2>' + "`n" +
@@ -155,8 +174,11 @@ $html = '<div class="cifras-intl">' + "`n" +
   (Panel 'Reservas internacionales' $filasRin 'mil M' 1 '' 'US$ ') + "`n" +
   (Panel 'Reservas sobre el PIB' $filasRinPib '%' 1 '') + "`n" +
   (Panel 'Exportaciones de bienes' $filasExp 'mil M' 1 '' 'US$ ') + "`n" +
+  (PanelJson ('Deuda p' + $acU + 'blica') (Join-Path $base 'web\portada\datos\deuda_comparada.json') '%' 1 '' '') + "`n" +
+  (PanelJson ('Riesgo pa' + $acI + 's (EMBI)') (Join-Path $base 'web\portada\datos\riesgo_pais.json') 'pb' 0 '' '') + "`n" +
   '</div>' + "`n" +
-  '<p class="intl-fuente">Fuente: Banco Mundial, Indicadores del Desarrollo Mundial (actualizaci' + $acO + 'n de ' + $actualizado + '). Inflaci' + $acO + 'n: variaci' + $acO + 'n anual del ' + $acI + 'ndice de precios al consumidor. Crecimiento: variaci' + $acO + 'n anual del PIB en volumen. Reservas: reservas internacionales totales, incluido el oro. Reservas sobre el PIB: reservas divididas por el PIB nominal en d' + $acO + 'lares. Exportaciones: exportaciones de mercanc' + $acI + 'as valoradas en d' + $acO + 'lares corrientes.</p>' + "`n" +
+  '<p class="intl-fuente">Fuentes: Banco Mundial, Indicadores del Desarrollo Mundial (actualizaci' + $acO + 'n de ' + $actualizado + '), para inflaci' + $acO + 'n, crecimiento, reservas y exportaciones; FMI, Monitor Fiscal de octubre de 2025, para deuda p' + $acU + 'blica; J.P. Morgan, EMBI Global Diversified difundido por el Banco Central de la Rep' + $acU + 'blica Dominicana, para riesgo pa' + $acI + 's. La inflaci' + $acO + 'n es la variaci' + $acO + 'n anual del ' + $acI + 'ndice de precios al consumidor; el crecimiento, la variaci' + $acO + 'n anual del PIB en volumen; las reservas incluyen el oro; las exportaciones son de mercanc' + $acI + 'as en d' + $acO + 'lares corrientes.</p>' + "`n" +
+  $(if ($notas.Count -gt 0) { '<p class="intl-fuente">Precisiones: ' + ($notas -join ' ') + '</p>' + "`n" } else { '' }) +
   '</div>'
 
 $css = @"
@@ -179,7 +201,7 @@ $css = @"
 .cifras-intl .per .intl-val{font-weight:700;color:#14231A;}
 .cifras-intl .lac .intl-pais{font-style:italic;color:#7A6F55;}
 .cifras-intl .lac .intl-barra i{background:#D8CDB0;}
-.cifras-intl .intl-nota{font-size:11px;color:#8A7F63;margin:6px 0 0;line-height:1.4;}
+.cifras-intl .intl-nota{font-size:11px;color:#8A7F63;margin:8px 0 0;line-height:1.45;}
 .cifras-intl .intl-fuente{font-size:12px;color:#7A6F55;margin:16px 0 0;line-height:1.5;}
 @media (max-width:760px){.cifras-intl .intl-grid{grid-template-columns:1fr;gap:20px;}}
 </style>
