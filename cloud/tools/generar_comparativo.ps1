@@ -228,7 +228,6 @@ $htmlPortada = '<div class="cifras-intl" id="datos-peru">' + "`n" +
   '<p class="intl-sub">' + ('Seis cuadros para ubicar la econom' + $acI + 'a peruana de un vistazo. El tablero completo, con diecinueve indicadores, est' + $acA + ' en Per' + $acU + ' en cifras.') + '</p>' + "`n" +
   '<div class="intl-grid">' + "`n" + $pInflacion + $pPib + $pReservasPib + $pExport + $pDeuda + $pRiesgo + '</div>' + "`n" +
   '<a class="intl-boton" href="https://hugogabrielamarillo.com/peru-en-cifras/">Ver los 19 indicadores ' + [char]0x2192 + '</a>' + "`n" +
-  $fuentes +
   '</div>'
 
 # --- version completa: los 19, agrupados ---
