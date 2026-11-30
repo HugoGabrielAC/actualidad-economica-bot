@@ -1,0 +1,15 @@
+{
+  "fecha": "23 nov 2026",
+  "fuente": "J.P. Morgan, EMBI Global Diversified, publicado por el Banco Central de la República Dominicana",
+  "nota": "Argentina queda fuera de la escala: 1.032 puntos básicos, seis veces el nivel de Perú. Los medios suelen citar cierres de distinta hora y de distintos proveedores, por eso las cifras pueden diferir de las que se ven en la prensa de cada país.",
+  "valores": {
+    "COL": 260,
+    "MEX": 245,
+    "BRA": 222,
+    "PER": 137,
+    "CHL": 117,
+    "LCN": 231,
+    "ARG": 1032
+  },
+  "excluir": ["ARG"]
+}
