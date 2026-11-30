@@ -11,13 +11,13 @@ $acI = [char]0x00ED   # i acentuada
 $acO = [char]0x00F3   # o acentuada
 
 $paises = @(
-  @{ c = 'PER'; n = ('Per' + $acU) },
-  @{ c = 'CHL'; n = 'Chile' },
-  @{ c = 'COL'; n = 'Colombia' },
-  @{ c = 'MEX'; n = ('M' + $acE + 'xico') },
-  @{ c = 'BRA'; n = 'Brasil' },
-  @{ c = 'ARG'; n = 'Argentina' },
-  @{ c = 'LCN'; n = ('Am' + $acE + 'rica Latina') }
+  @{ c = 'PER'; n = ('Per' + $acU); b = 'pe' },
+  @{ c = 'CHL'; n = 'Chile'; b = 'cl' },
+  @{ c = 'COL'; n = 'Colombia'; b = 'co' },
+  @{ c = 'MEX'; n = ('M' + $acE + 'xico'); b = 'mx' },
+  @{ c = 'BRA'; n = 'Brasil'; b = 'br' },
+  @{ c = 'ARG'; n = 'Argentina'; b = 'ar' },
+  @{ c = 'LCN'; n = ('Am' + $acE + 'rica Latina'); b = '' }
 )
 $codigos = ($paises | ForEach-Object { $_.c }) -join ';'
 
@@ -48,7 +48,7 @@ function Bloque($json, [string]$titulo, [string]$sufijo, [int]$dec) {
   foreach ($p in $paises) {
     $v = $null
     if ($series[$p.c].ContainsKey([string]$anio)) { $v = $series[$p.c][[string]$anio] }
-    $filas += @{ n = $p.n; v = $v; per = ($p.c -eq 'PER'); lac = ($p.c -eq 'LCN') }
+    $filas += @{ n = $p.n; b = $p.b; v = $v; per = ($p.c -eq 'PER'); lac = ($p.c -eq 'LCN') }
   }
   $max = 0.0
   foreach ($f in $filas) { if ($null -ne $f.v -and [Math]::Abs($f.v) -gt $max) { $max = [Math]::Abs($f.v) } }
@@ -66,7 +66,7 @@ function Bloque($json, [string]$titulo, [string]$sufijo, [int]$dec) {
       $ancho = [Math]::Abs($f.v) / $max * 100.0
       $txt = $f.v.ToString('N' + $dec, $cultura) + ' ' + $sufijo
     }
-    $html += '<div class="' + $clase + '"><span class="intl-pais">' + $f.n + '</span><span class="intl-barra"><i style="width:' + $ancho.ToString('0.0', [System.Globalization.CultureInfo]::InvariantCulture) + '%"></i></span><span class="intl-val">' + $txt + '</span></div>'
+    $html += '<div class="' + $clase + '"><span class="intl-pais">' + $(if ($f.b) { '<img class="intl-flag" src="https://flagcdn.com/w20/' + $f.b + '.png" alt="" loading="lazy">' } else { '<span class="intl-sinflag"></span>' }) + '<span class="intl-nombre">' + $f.n + '</span></span><span class="intl-barra"><i style="width:' + $ancho.ToString('0.0', [System.Globalization.CultureInfo]::InvariantCulture) + '%"></i></span><span class="intl-val">' + $txt + '</span></div>'
   }
   $html += '</div>'
   return $html
@@ -108,8 +108,11 @@ $css = @"
 .cifras-intl .intl-sub{font-size:15px;line-height:1.6;color:#3E4A42;margin:0 0 18px;max-width:660px;}
 .cifras-intl .intl-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 34px;}
 .cifras-intl .intl-panel h3{font-family:Georgia,serif;font-size:16px;margin:0 0 10px;color:#14231A;}
-.cifras-intl .intl-fila{display:grid;grid-template-columns:86px 1fr 62px;align-items:center;gap:10px;padding:3px 0;}
-.cifras-intl .intl-pais{font-size:13px;color:#3E4A42;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cifras-intl .intl-fila{display:grid;grid-template-columns:118px 1fr 62px;align-items:center;gap:12px;padding:3px 0;}
+.cifras-intl .intl-pais{display:flex;align-items:center;gap:7px;font-size:13px;color:#3E4A42;min-width:0;}
+.cifras-intl .intl-nombre{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cifras-intl .intl-flag{width:17px;height:12px;object-fit:cover;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
+.cifras-intl .intl-sinflag{width:17px;height:12px;flex:none;}
 .cifras-intl .intl-barra{background:#EFF3EA;border-radius:4px;height:14px;overflow:hidden;}
 .cifras-intl .intl-barra i{display:block;height:100%;background:#A9BE93;border-radius:4px;}
 .cifras-intl .intl-val{font-family:"Archivo",Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:13px;text-align:right;color:#3E4A42;}
