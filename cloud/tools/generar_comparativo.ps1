@@ -1,6 +1,8 @@
 # Comparativo internacional: Peru frente a America Latina
 # Fuentes: Banco Mundial (WDI), FMI (Monitor Fiscal) y J.P. Morgan (EMBI)
-# Salida: web/portada/datos/comparativo.html
+# Salidas:
+#   web/portada/datos/comparativo.html  -> seis cuadros para la portada
+#   web/portada/datos/comparativo_completo.html -> los 19 para la pagina Peru en cifras
 $ErrorActionPreference = "Stop"
 $base = "D:\OpenCode_Gabriel"
 $cultura = [System.Globalization.CultureInfo]::GetCultureInfo("es-ES")
@@ -185,59 +187,60 @@ function PanelJson([string]$titulo, [string]$ruta, [string]$sufijo, [int]$dec, [
   return (Render $titulo $etiqueta $items $sufijo $dec $prefijo $nota)
 }
 
-# ---------------------------------------------------------------- geometria de la pagina
 function Grupo([string]$titulo) {
   return '<div class="intl-grupo">' + $titulo + '</div>'
 }
 
+# ---------------------------------------------------------------- cuadros
 $pctPbi = '% del PBI'
-
-# --- seis cuadros destacados (siempre visibles) ---
-$destacados = ''
-$destacados += (PanelWb ('Inflaci' + $acO + 'n anual') 'FP.CPI.TOTL.ZG' '%' 1 '' 1.0 $true) + "`n"
-$destacados += (PanelWb 'Crecimiento del PIB' 'NY.GDP.MKTP.KD.ZG' '%' 1 '' 1.0 $true) + "`n"
-$destacados += (PanelReservasPib) + "`n"
-$destacados += (PanelWb 'Exportaciones de bienes' 'TX.VAL.MRCH.CD.WT' 'mil M' 1 'US$ ' 0.000000001 $false) + "`n"
-$destacados += (PanelJson ('Deuda p' + $acU + 'blica') (Join-Path $base 'web\portada\datos\deuda_comparada.json') '%' 1 '') + "`n"
-$destacados += (PanelJson ('Riesgo pa' + $acI + 's (EMBI)') (Join-Path $base 'web\portada\datos\riesgo_pais.json') 'pb' 0 '') + "`n"
-
-# --- resto, tras el boton ---
-$resto = ''
-$resto += (Grupo 'Precios y actividad') + "`n"
-$resto += (PanelWb 'Cuenta corriente' 'BN.CAB.XOKA.GD.ZS' $pctPbi 1 '' 1.0 $true) + "`n"
-$resto += (PanelWb 'Balanza comercial' 'NE.RSB.GNFS.ZS' $pctPbi 1 '' 1.0 $false) + "`n"
-
-$resto += (Grupo 'Sector externo') + "`n"
-$resto += (PanelWb 'Reservas internacionales' 'FI.RES.TOTL.CD' 'mil M' 1 'US$ ' 0.000000001 $false) + "`n"
-$resto += (PanelWb ('Reservas en meses de importaci' + $acO + 'n') 'FI.RES.TOTL.MO' 'meses' 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb ('Inversi' + $acO + 'n extranjera directa') 'BX.KLT.DINV.WD.GD.ZS' $pctPbi 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb 'Llegadas de turistas' 'ST.INT.ARVL' 'millones' 1 '' 0.000001 $false) + "`n"
-
-$resto += (Grupo 'Fisco') + "`n"
-$resto += (PanelWb ('Presi' + $acO + 'n tributaria') 'GC.TAX.TOTL.GD.ZS' $pctPbi 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb 'Gasto en salud' 'SH.XPD.CHEX.GD.ZS' $pctPbi 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb ('Gasto en educaci' + $acO + 'n') 'SE.XPD.TOTL.GD.ZS' $pctPbi 1 '' 1.0 $false) + "`n"
-
-$resto += (Grupo 'Social y ambiente') + "`n"
-$resto += (PanelWb ('Pobreza monetaria') 'SI.POV.NAHC' '%' 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb ('Desigualdad (Gini)') 'SI.POV.GINI' 'puntos' 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb ('Emisiones de CO' + [char]0x2082 + ' por habitante') 'EN.GHG.CO2.PC.CE.AR5' 't' 1 '' 1.0 $false) + "`n"
-$resto += (PanelWb ('Energ' + $acI + 'a renovable (% del consumo final)') 'EG.FEC.RNEW.ZS' '%' 1 '' 1.0 $false) + "`n"
+$pInflacion = PanelWb ('Inflaci' + $acO + 'n anual') 'FP.CPI.TOTL.ZG' '%' 1 '' 1.0 $true
+$pPib = PanelWb 'Crecimiento del PIB' 'NY.GDP.MKTP.KD.ZG' '%' 1 '' 1.0 $true
+$pCuenta = PanelWb 'Cuenta corriente' 'BN.CAB.XOKA.GD.ZS' $pctPbi 1 '' 1.0 $true
+$pBalanza = PanelWb 'Balanza comercial' 'NE.RSB.GNFS.ZS' $pctPbi 1 '' 1.0 $false
+$pReservas = PanelWb 'Reservas internacionales' 'FI.RES.TOTL.CD' 'mil M' 1 'US$ ' 0.000000001 $false
+$pReservasPib = PanelReservasPib
+$pMeses = PanelWb ('Reservas en meses de importaci' + $acO + 'n') 'FI.RES.TOTL.MO' 'meses' 1 '' 1.0 $false
+$pExport = PanelWb 'Exportaciones de bienes' 'TX.VAL.MRCH.CD.WT' 'mil M' 1 'US$ ' 0.000000001 $false
+$pIed = PanelWb ('Inversi' + $acO + 'n extranjera directa') 'BX.KLT.DINV.WD.GD.ZS' $pctPbi 1 '' 1.0 $false
+$pRiesgo = PanelJson ('Riesgo pa' + $acI + 's (EMBI)') (Join-Path $base 'web\portada\datos\riesgo_pais.json') 'pb' 0 ''
+$pTurismo = PanelWb 'Llegadas de turistas' 'ST.INT.ARVL' 'millones' 1 '' 0.000001 $false
+$pDeuda = PanelJson ('Deuda p' + $acU + 'blica') (Join-Path $base 'web\portada\datos\deuda_comparada.json') '%' 1 ''
+$pTribut = PanelWb ('Presi' + $acO + 'n tributaria') 'GC.TAX.TOTL.GD.ZS' $pctPbi 1 '' 1.0 $false
+$pSalud = PanelWb 'Gasto en salud' 'SH.XPD.CHEX.GD.ZS' $pctPbi 1 '' 1.0 $false
+$pEduc = PanelWb ('Gasto en educaci' + $acO + 'n') 'SE.XPD.TOTL.GD.ZS' $pctPbi 1 '' 1.0 $false
+$pPobreza = PanelWb ('Pobreza monetaria') 'SI.POV.NAHC' '%' 1 '' 1.0 $false
+$pGini = PanelWb ('Desigualdad (Gini)') 'SI.POV.GINI' 'puntos' 1 '' 1.0 $false
+$pCo2 = PanelWb ('Emisiones de CO' + [char]0x2082 + ' por habitante') 'EN.GHG.CO2.PC.CE.AR5' 't' 1 '' 1.0 $false
+$pRenov = PanelWb ('Energ' + $acI + 'a renovable (% del consumo final)') 'EG.FEC.RNEW.ZS' '%' 1 '' 1.0 $false
 
 $notas += ('Pobreza monetaria: cada pa' + $acI + 's aplica su propia l' + $acI + 'nea nacional, as' + $acI + ' que el orden es orientativo y no estrictamente comparable.')
 $notas += ('Energ' + $acI + 'a renovable: participaci' + $acO + 'n en el consumo final de energ' + $acI + 'a; el ' + $acU + 'ltimo dato comparable es de 2021.')
 $notas += ('Turismo: llegadas internacionales; el ' + $acU + 'ltimo a' + $acN + 'o completo y comparable es 2019, antes de la pandemia.')
 
-$html = '<div class="cifras-intl" id="datos-peru">' + "`n" +
-  '<h2 class="intl-tit">C' + $acO + 'mo est' + $acA + ' el Per' + $acU + ' frente a la regi' + $acO + 'n</h2>' + "`n" +
-  '<p class="intl-sub">' + ('Seis cuadros para ubicar la econom' + $acI + 'a peruana de un vistazo y diecinueve en total: precios, sector externo, fisco y terreno social. Los pa' + $acI + 'ses se ordenan de mayor a menor en cada cuadro.') + '</p>' + "`n" +
-  '<input class="intl-check" id="intl-mas" type="checkbox">' + "`n" +
-  '<div class="intl-grid">' + "`n" + $destacados + '</div>' + "`n" +
-  '<label class="intl-boton" for="intl-mas"><span class="cerrado">Ver los 19 indicadores ' + [char]0x2192 + '</span><span class="abierto">Mostrar menos ' + [char]0x2191 + '</span></label>' + "`n" +
-  '<div class="intl-grid intl-resto">' + "`n" + $resto + '</div>' + "`n"
+$fuentes = '<p class="intl-fuente">Fuentes: Banco Mundial, Indicadores del Desarrollo Mundial (actualizaci' + $acO + 'n de ' + $actualizado + '), para todos los indicadores salvo los dos que se detallan; FMI, Monitor Fiscal de octubre de 2025, para deuda p' + $acU + 'blica; J.P. Morgan, EMBI Global Diversified difundido por el Banco Central de la Rep' + $acU + 'blica Dominicana, para riesgo pa' + $acI + 's. Cada cuadro indica el a' + $acN + 'o del dato: algunos indicadores se publican con dos o tres a' + $acN + 'os de retraso, por eso conviene leer la fecha antes que la barra.</p>' + "`n" +
+  $(if ($notas.Count -gt 0) { '<p class="intl-fuente">Precisiones: ' + ($notas -join ' ') + '</p>' + "`n" } else { '' })
 
-$html += '<p class="intl-fuente">Fuentes: Banco Mundial, Indicadores del Desarrollo Mundial (actualizaci' + $acO + 'n de ' + $actualizado + '), para todos los indicadores salvo los dos que se detallan; FMI, Monitor Fiscal de octubre de 2025, para deuda p' + $acU + 'blica; J.P. Morgan, EMBI Global Diversified difundido por el Banco Central de la Rep' + $acU + 'blica Dominicana, para riesgo pa' + $acI + 's. Cada cuadro indica el a' + $acN + 'o del dato: algunos indicadores se publican con dos o tres a' + $acN + 'os de retraso, por eso conviene leer la fecha antes que la barra.</p>' + "`n" +
-  $(if ($notas.Count -gt 0) { '<p class="intl-fuente">Precisiones: ' + ($notas -join ' ') + '</p>' + "`n" } else { '' }) +
+$titulo = 'C' + $acO + 'mo est' + $acA + ' el Per' + $acU + ' frente a la regi' + $acO + 'n'
+
+# --- version de la portada: seis cuadros y enlace a la pagina completa ---
+$htmlPortada = '<div class="cifras-intl" id="datos-peru">' + "`n" +
+  '<h2 class="intl-tit">' + $titulo + '</h2>' + "`n" +
+  '<p class="intl-sub">' + ('Seis cuadros para ubicar la econom' + $acI + 'a peruana de un vistazo. El tablero completo, con diecinueve indicadores, est' + $acA + ' en Per' + $acU + ' en cifras.') + '</p>' + "`n" +
+  '<div class="intl-grid">' + "`n" + $pInflacion + $pPib + $pReservasPib + $pExport + $pDeuda + $pRiesgo + '</div>' + "`n" +
+  '<a class="intl-boton" href="https://hugogabrielamarillo.com/peru-en-cifras/">Ver los 19 indicadores ' + [char]0x2192 + '</a>' + "`n" +
+  $fuentes +
+  '</div>'
+
+# --- version completa: los 19, agrupados ---
+$htmlCompleto = '<div class="cifras-intl">' + "`n" +
+  '<h2 class="intl-tit">' + $titulo + '</h2>' + "`n" +
+  '<p class="intl-sub">' + ('Diecinueve indicadores para ubicar la econom' + $acI + 'a peruana en Am' + $acE + 'rica Latina, agrupados por tema. Los pa' + $acI + 'ses se ordenan de mayor a menor y el Per' + $acU + ' va resaltado.') + '</p>' + "`n" +
+  '<div class="intl-grid">' + "`n" +
+  (Grupo 'Precios y actividad') + $pInflacion + $pPib + $pCuenta + $pBalanza +
+  (Grupo 'Sector externo') + $pReservas + $pReservasPib + $pMeses + $pExport + $pIed + $pRiesgo + $pTurismo +
+  (Grupo 'Fisco') + $pDeuda + $pTribut + $pSalud + $pEduc +
+  (Grupo 'Social y ambiente') + $pPobreza + $pGini + $pCo2 + $pRenov +
+  '</div>' + "`n" + $fuentes +
   '</div>'
 
 $css = @"
@@ -262,18 +265,14 @@ $css = @"
 .cifras-intl .lac .intl-pais{font-style:italic;color:#7A6F55;}
 .cifras-intl .lac .intl-barra i{background:#D8CDB0;}
 .cifras-intl .intl-fuente{font-size:12px;color:#7A6F55;margin:16px 0 0;line-height:1.5;}
-.cifras-intl .intl-check{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
-.cifras-intl .intl-resto{display:none;}
-.cifras-intl .intl-check:checked ~ .intl-resto{display:grid;}
-.cifras-intl .intl-boton{display:block;width:max-content;margin:18px auto 0;font-family:"Archivo",Arial,sans-serif;font-size:14px;font-weight:600;color:#2E6B3E;border:1px solid #66C96D;border-radius:8px;padding:8px 18px;cursor:pointer;user-select:none;}
+.cifras-intl .intl-boton{display:block;width:max-content;margin:20px auto 0;font-family:"Archivo",Arial,sans-serif;font-size:14px;font-weight:600;color:#2E6B3E;text-decoration:none;border:1px solid #66C96D;border-radius:8px;padding:9px 20px;}
 .cifras-intl .intl-boton:hover{background:#66C96D;color:#FFFFFF;}
-.cifras-intl .intl-boton .abierto{display:none;}
-.cifras-intl .intl-check:checked ~ .intl-boton .cerrado{display:none;}
-.cifras-intl .intl-check:checked ~ .intl-boton .abierto{display:inline;}
 @media (max-width:760px){.cifras-intl .intl-grid{grid-template-columns:1fr;gap:20px;}}
 </style>
 "@
 
-$salida = Join-Path $base "web\portada\datos\comparativo.html"
-[IO.File]::WriteAllText($salida, ($css + "`n" + $html), (New-Object Text.UTF8Encoding($false)))
-Write-Host ('comparativo generado: ' + (Get-Item $salida).Length + ' bytes')
+$salida1 = Join-Path $base "web\portada\datos\comparativo.html"
+$salida2 = Join-Path $base "web\portada\datos\comparativo_completo.html"
+[IO.File]::WriteAllText($salida1, ($css + "`n" + $htmlPortada), (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($salida2, ($css + "`n" + $htmlCompleto), (New-Object Text.UTF8Encoding($false)))
+Write-Host ('comparativo portada: ' + (Get-Item $salida1).Length + ' bytes | completo: ' + (Get-Item $salida2).Length + ' bytes')
