@@ -461,21 +461,21 @@ try {
   }
   if ($nImg -eq 0) { Write-Host "sin articulos pendientes de imagen" }
 } catch { Write-Host ("aviso imagen de respaldo: " + $_.Exception.Message) }
-# --- Peru en cifras (indicadores del BCRP) ---
+# --- franja de tipo de cambio (valores y formato) ---
 try {
-  $scriptCifras = Join-Path $PSScriptRoot "actualizar_peru_cifras.ps1"
-  if (Test-Path $scriptCifras) { & $scriptCifras }
-} catch { Write-Host ("peru cifras: " + $_.Exception.Message) }
-# --- comparativo internacional (Banco Mundial), antes de armar la pagina ---
+  $scriptFranja = Join-Path $PSScriptRoot "franja_apilada.ps1"
+  if (Test-Path $scriptFranja) { & $scriptFranja }
+} catch { Write-Host ("franja: " + $_.Exception.Message) }
+# --- comparativo internacional (Banco Mundial, FMI, EMBI) ---
 try {
   $scriptComp = Join-Path $PSScriptRoot "generar_comparativo.ps1"
   if (Test-Path $scriptComp) { & $scriptComp }
 } catch { Write-Host ("comparativo: " + $_.Exception.Message) }
-# --- pagina Peru en cifras ---
+# --- datos regionales en la portada ---
 try {
-  $scriptPagina = Join-Path $PSScriptRoot "actualizar_pagina_cifras.ps1"
-  if (Test-Path $scriptPagina) { & $scriptPagina }
-} catch { Write-Host ("pagina cifras: " + $_.Exception.Message) }
+  $scriptDatos = Join-Path $PSScriptRoot "actualizar_datos_portada.ps1"
+  if (Test-Path $scriptDatos) { & $scriptDatos }
+} catch { Write-Host ("datos portada: " + $_.Exception.Message) }
 # --- pagina Podcast ---
 try {
   $scriptPodcast = Join-Path $PSScriptRoot "crear_pagina_podcast.ps1"
