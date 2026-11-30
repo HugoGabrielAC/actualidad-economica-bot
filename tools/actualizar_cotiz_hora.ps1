@@ -335,6 +335,35 @@ if ($personajes.Count -gt 0) {
   if ($poolPj.Count -eq 0) { $poolPj = @(0..($personajes.Count - 1)) }
   $idxPj = $poolPj[(Get-Random -Minimum 0 -Maximum $poolPj.Count)]
   $pj = $personajes[$idxPj]
+
+  # --- la tarjeta exige foto: si el retrato no carga, se prueba con el siguiente personaje ---
+  function FotoOk([string]$url) {
+    if (-not $url) { return $false }
+    try {
+      $r = Invoke-WebRequest -Uri $url -Method Get -Headers $ua -TimeoutSec 20 -UseBasicParsing
+      if ($r.StatusCode -ne 200) { return $false }
+      $ct = [string]$r.Headers['Content-Type']
+      return ($ct -like 'image/*')
+    } catch { return $false }
+  }
+  if (-not (FotoOk $pj[5])) {
+    $orden = @()
+    foreach ($x in $poolPj) { if ($x -ne $idxPj) { $orden += $x } }
+    foreach ($x in 0..($personajes.Count - 1)) { if ($x -ne $idxPj -and $orden -notcontains $x) { $orden += $x } }
+    $nuevo = -1
+    foreach ($x in $orden) {
+      if (-not $personajes[$x][5]) { continue }
+      if (FotoOk $personajes[$x][5]) { $nuevo = $x; break }
+    }
+    if ($nuevo -ge 0) {
+      Write-Host ('  ' + $pj[0] + ' no tiene foto disponible; se usa ' + $personajes[$nuevo][0])
+      $idxPj = $nuevo
+      $pj = $personajes[$idxPj]
+    } else {
+      Write-Host '  aviso: ningun personaje con foto disponible; se mantiene la tarjeta anterior'
+      $pj = $null
+    }
+  }
   $usadosPj += $idxPj
   try {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $rutaEstadoPj) | Out-Null
@@ -342,6 +371,7 @@ if ($personajes.Count -gt 0) {
     Write-Host ("personaje: mostrados " + $usadosPj.Count + " de " + $personajes.Count)
   } catch { }
 
+  if ($pj -ne $null) {
   $nombrePj = $pj[0]; $rolPj = $pj[1]; $descPj = $pj[2]; $urlPj = $pj[3]; $imgPj = $pj[5]
   $cardPj = '<div class="ae-tarjeta"><h3>' + $icoPj + 'Personaje del d' + [char]0x00ED + 'a</h3>' + "`n"
   if ($imgPj) { $cardPj += '<img src="' + (Esc $imgPj) + '" alt="' + (Esc $nombrePj) + '" loading="lazy" style="width:92px;height:92px;object-fit:cover;border-radius:50%;float:left;margin:0 14px 6px 0;" />' + "`n" }
@@ -352,6 +382,7 @@ if ($personajes.Count -gt 0) {
     '</div>'
   $c = Replace-Tarjeta $c 'Personaje del d' $cardPj
   Write-Host ("personaje actualizado: " + $nombrePj + " | " + $rolPj)
+  }
 }
 
 # --- ultimos videos (YouTube: 3 ultimos, con reproduccion en la pagina) ---
@@ -430,16 +461,21 @@ try {
   }
   if ($nImg -eq 0) { Write-Host "sin articulos pendientes de imagen" }
 } catch { Write-Host ("aviso imagen de respaldo: " + $_.Exception.Message) }
-# --- Peru en cifras (indicadores del BCRP) ---
+# --- franja de tipo de cambio (valores y formato) ---
 try {
-  $scriptCifras = Join-Path $PSScriptRoot "actualizar_peru_cifras.ps1"
-  if (Test-Path $scriptCifras) { & $scriptCifras }
-} catch { Write-Host ("peru cifras: " + $_.Exception.Message) }
-# --- pagina Peru en cifras ---
+  $scriptFranja = Join-Path $PSScriptRoot "franja_apilada.ps1"
+  if (Test-Path $scriptFranja) { & $scriptFranja }
+} catch { Write-Host ("franja: " + $_.Exception.Message) }
+# --- comparativo internacional (Banco Mundial, FMI, EMBI) ---
 try {
-  $scriptPagina = Join-Path $PSScriptRoot "actualizar_pagina_cifras.ps1"
-  if (Test-Path $scriptPagina) { & $scriptPagina }
-} catch { Write-Host ("pagina cifras: " + $_.Exception.Message) }
+  $scriptComp = Join-Path $PSScriptRoot "generar_comparativo.ps1"
+  if (Test-Path $scriptComp) { & $scriptComp }
+} catch { Write-Host ("comparativo: " + $_.Exception.Message) }
+# --- datos regionales en la portada ---
+try {
+  $scriptDatos = Join-Path $PSScriptRoot "actualizar_datos_portada.ps1"
+  if (Test-Path $scriptDatos) { & $scriptDatos }
+} catch { Write-Host ("datos portada: " + $_.Exception.Message) }
 # --- pagina Podcast ---
 try {
   $scriptPodcast = Join-Path $PSScriptRoot "crear_pagina_podcast.ps1"
