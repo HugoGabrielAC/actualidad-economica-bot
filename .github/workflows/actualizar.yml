@@ -31,7 +31,8 @@ jobs:
         if: steps.guard.outputs.skip == 'false'
         env:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tools/actualizar_cotiz_hora.ps1      - name: Guardar estado
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tools/actualizar_cotiz_hora.ps1
+      - name: Guardar estado
         if: steps.guard.outputs.skip == 'false'
         shell: pwsh
         run: |
