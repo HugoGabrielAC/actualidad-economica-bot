@@ -8,11 +8,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: portada
+  cancel-in-progress: false
 jobs:
   actualizar:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Saltar si hubo actualizacion reciente
         id: guard
         shell: pwsh
@@ -26,12 +31,20 @@ jobs:
         if: steps.guard.outputs.skip == 'false'
         env:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tools/actualizar_cotiz_hora.ps1
-      - name: Guardar estado
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tools/actualizar_cotiz_hora.ps1      - name: Guardar estado
         if: steps.guard.outputs.skip == 'false'
+        shell: pwsh
         run: |
           git config user.name "actualidad-bot"
           git config user.email "bot@users.noreply.github.com"
           git add web/portada/datos
-          git diff --cached --quiet || git commit -m "estado dolar y preguntas"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "estado dolar y preguntas"
+          }
+          git pull --rebase --autostash origin main
           git push
+          if ($LASTEXITCODE -ne 0) {
+            git pull --rebase --autostash origin main
+            git push
+          }
