@@ -4,7 +4,7 @@
 #   web/portada/datos/comparativo.html  -> seis cuadros para la portada
 #   web/portada/datos/comparativo_completo.html -> los 19 para la pagina Peru en cifras
 $ErrorActionPreference = "Stop"
-$base = "D:\OpenCode_Gabriel"
+$base = Split-Path -Parent $PSScriptRoot
 $cultura = [System.Globalization.CultureInfo]::GetCultureInfo("es-ES")
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 
@@ -70,7 +70,7 @@ function Render([string]$titulo, [string]$etiqueta, $items, [string]$sufijo, [in
   foreach ($f in $items) { if ($null -ne $f.v -and [Math]::Abs($f.v) -gt $max) { $max = [Math]::Abs($f.v) } }
   if ($max -le 0) { return '' }
   $ordenado = $items | Sort-Object @{ Expression = { if ($null -eq $_.v) { -999 } else { $_.v } }; Descending = $true }
-  $h = '<div class="intl-panel"><h3>' + $titulo + ' · ' + $etiqueta + '</h3>'
+  $h = '<div class="intl-panel"><h3>' + $titulo + '</h3>'
   foreach ($f in $ordenado) {
     $clase = 'intl-fila'
     if ($f.per) { $clase += ' per' }
@@ -222,9 +222,15 @@ $fuentes = '<p class="intl-fuente">Fuentes: Banco Mundial, Indicadores del Desar
 
 $titulo = 'C' + $acO + 'mo est' + $acA + ' el Per' + $acU + ' frente a la regi' + $acO + 'n'
 
+# fecha de actualizacion, en espanol
+$mesesEs = @('enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre')
+$hoy = Get-Date
+$fechaHoy = [string]$hoy.Day + ' de ' + $mesesEs[$hoy.Month - 1] + ' de ' + [string]$hoy.Year
+$cabecera = '<div class="intl-cab"><h2 class="intl-tit">' + $titulo + '</h2><span class="intl-fecha">' + $fechaHoy + '</span></div>' + "`n"
+
 # --- version de la portada: seis cuadros y enlace a la pagina completa ---
 $htmlPortada = '<div class="cifras-intl" id="datos-peru">' + "`n" +
-  '<h2 class="intl-tit">' + $titulo + '</h2>' + "`n" +
+  $cabecera +
   '<p class="intl-sub">' + ('Seis cuadros para ubicar la econom' + $acI + 'a peruana de un vistazo. El tablero completo, con diecinueve indicadores, est' + $acA + ' en Per' + $acU + ' en cifras.') + '</p>' + "`n" +
   '<div class="intl-grid">' + "`n" + $pInflacion + $pPib + $pReservasPib + $pExport + $pDeuda + $pRiesgo + '</div>' + "`n" +
   '<a class="intl-boton" href="https://hugogabrielamarillo.com/peru-en-cifras/">Ver los 19 indicadores ' + [char]0x2192 + '</a>' + "`n" +
@@ -232,7 +238,7 @@ $htmlPortada = '<div class="cifras-intl" id="datos-peru">' + "`n" +
 
 # --- version completa: los 19, agrupados ---
 $htmlCompleto = '<div class="cifras-intl">' + "`n" +
-  '<h2 class="intl-tit">' + $titulo + '</h2>' + "`n" +
+  $cabecera +
   '<p class="intl-sub">' + ('Diecinueve indicadores para ubicar la econom' + $acI + 'a peruana en Am' + $acE + 'rica Latina, agrupados por tema. Los pa' + $acI + 'ses se ordenan de mayor a menor y el Per' + $acU + ' va resaltado.') + '</p>' + "`n" +
   '<div class="intl-grid">' + "`n" +
   (Grupo 'Precios y actividad') + $pInflacion + $pPib + $pCuenta + $pBalanza +
@@ -245,12 +251,14 @@ $htmlCompleto = '<div class="cifras-intl">' + "`n" +
 $css = @"
 <style>
 .cifras-intl{background:#FFFFFF;border:1px solid #E2DCCB;border-radius:12px;padding:22px 24px 18px;margin:0 0 26px;}
-.cifras-intl .intl-tit{font-family:Georgia,serif;font-size:24px;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid #2E6B3E;}
+.cifras-intl .intl-cab{display:flex;align-items:baseline;justify-content:space-between;gap:18px;flex-wrap:wrap;border-bottom:2px solid #2E6B3E;padding:0 0 8px;margin:0 0 12px;}
+.cifras-intl .intl-tit{font-family:Georgia,serif;font-size:24px;margin:0;border-bottom:0;padding:0;}
+.cifras-intl .intl-fecha{font-family:"Archivo",Arial,sans-serif;font-size:13px;color:#7A6F55;white-space:nowrap;}
 .cifras-intl .intl-sub{font-size:15px;line-height:1.6;color:#3E4A42;margin:0 0 18px;max-width:660px;}
 .cifras-intl .intl-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 34px;}
 .cifras-intl .intl-grupo{grid-column:1/-1;font-family:Georgia,serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#7A6F55;font-weight:700;border-bottom:1px solid #E2DCCB;padding:10px 0 6px;margin:2px 0 -6px;}
 .cifras-intl .intl-panel h3{font-family:Georgia,serif;font-size:16px;margin:0 0 10px;color:#14231A;}
-.cifras-intl .intl-fila{display:grid;grid-template-columns:118px 1fr 104px;align-items:center;gap:12px;padding:3px 0;}
+.cifras-intl .intl-fila{display:grid;grid-template-columns:112px 1fr 78px;align-items:center;gap:10px;padding:3px 0;}
 .cifras-intl .intl-pais{display:flex;align-items:center;gap:7px;font-size:13px;color:#3E4A42;min-width:0;}
 .cifras-intl .intl-nombre{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cifras-intl .intl-flag{width:17px;height:12px;object-fit:cover;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
