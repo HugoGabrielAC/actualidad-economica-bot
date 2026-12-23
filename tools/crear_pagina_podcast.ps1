@@ -1,6 +1,6 @@
 # Crea la pagina Podcast con el ultimo video y la lista de episodios
 $ErrorActionPreference = "Stop"
-$base = "D:\OpenCode_Gabriel"
+$base = Split-Path -Parent $PSScriptRoot
 $domain = $env:WP_DOMAIN
 if (-not $domain) { $domain = ([IO.File]::ReadAllText((Join-Path $base "tools\domain.txt"))).Trim() }
 $usuario = "hugogabrielac"
