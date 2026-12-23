@@ -17,11 +17,11 @@ function Esc([string]$s) {
 function Replace-Tarjeta([string]$html, [string]$h3Prefijo, [string]$nuevo) {
   $pos = 0
   while ($true) {
-    $k = $html.IndexOf('<div class="ae-tarjeta">', $pos)
+    $k = $html.IndexOf('<div class="ae-tarjeta', $pos)
     if ($k -lt 0) { return $html }
     $h = $html.IndexOf($h3Prefijo, $k)
     if ($h -ge 0 -and ($h - $k) -lt 400) {
-      $p = $k + '<div class="ae-tarjeta">'.Length
+      $p = $html.IndexOf('>', $k) + 1
       $depth = 1
       while ($depth -gt 0 -and $p -lt $html.Length) {
         $o = $html.IndexOf('<div', $p)
@@ -301,7 +301,7 @@ if ($datosDia.Count -gt 0) {
     '<p class="ae-dato-txt">' + (Esc $dD[1]) + '</p>' + "`n" +
     '<div class="ae-dato-fuente">Fuente: ' + (Esc $dD[2]) + '</div>' + "`n" +
     '</div>'
-  $c = Replace-Tarjeta $c 'Frase del d' $cardDato
+  $c = Replace-Tarjeta $c 'Dato del d' $cardDato
   Write-Host ("dato del dia: " + $dD[0] + " | mostrados " + $usadosD.Count + " de " + $datosDia.Count)
 }
 
