@@ -1,13 +1,14 @@
 # Publica el comparativo: seis cuadros en la portada y los 19 en /peru-en-cifras/
 $ErrorActionPreference = "Stop"
-$base = "D:\OpenCode_Gabriel"
+$base = Split-Path -Parent $PSScriptRoot
 $domain = ([IO.File]::ReadAllText((Join-Path $base "tools\domain.txt"))).Trim()
 $usuario = "hugogabrielac"
 if (Test-Path (Join-Path $base ".secrets\wordpress_usuario.txt")) {
   $u = ([IO.File]::ReadAllText((Join-Path $base ".secrets\wordpress_usuario.txt"))).Trim()
   if ($u) { $usuario = $u }
 }
-$pass = ([IO.File]::ReadAllText((Join-Path $base ".secrets\wordpress_app_password.txt"))).Trim()
+$pass = $env:WP_APP_PASSWORD
+if (-not $pass) { $pass = ([IO.File]::ReadAllText((Join-Path $base ".secrets\wordpress_app_password.txt"))).Trim() }
 $basico = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$usuario`:$pass"))
 $headers = @{ "Authorization" = "Basic $basico"; "Content-Type" = "application/json; charset=utf-8"; "User-Agent" = "Actualidad Economica (h----------.com)" }
 
