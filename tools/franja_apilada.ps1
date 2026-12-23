@@ -1,13 +1,14 @@
-# Rehace la franja: columnas centradas, mas separacion, 2 decimales y enlace Convertir al final
+# Refresca la franja de tipo de cambio de la portada (una sola copia del CSS)
 $ErrorActionPreference = "Stop"
-$base = "D:\OpenCode_Gabriel"
+$base = Split-Path -Parent $PSScriptRoot
 $domain = ([IO.File]::ReadAllText((Join-Path $base "tools\domain.txt"))).Trim()
 $usuario = "hugogabrielac"
 if (Test-Path (Join-Path $base ".secrets\wordpress_usuario.txt")) {
   $u = ([IO.File]::ReadAllText((Join-Path $base ".secrets\wordpress_usuario.txt"))).Trim()
   if ($u) { $usuario = $u }
 }
-$pass = ([IO.File]::ReadAllText((Join-Path $base ".secrets\wordpress_app_password.txt"))).Trim()
+$pass = $env:WP_APP_PASSWORD
+if (-not $pass) { $pass = ([IO.File]::ReadAllText((Join-Path $base ".secrets\wordpress_app_password.txt"))).Trim() }
 $basico = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$usuario`:$pass"))
 $headers = @{ "Authorization" = "Basic $basico"; "Content-Type" = "application/json; charset=utf-8"; "User-Agent" = "Actualidad Economica (h----------.com)" }
 $cultura = [System.Globalization.CultureInfo]::GetCultureInfo("es-ES")
@@ -48,8 +49,26 @@ $strip = '<div class="ae-fx-strip"><div class="ae-fx-lbl">Tipo de cambio</div>' 
 '<a class="ae-conv" href="https://hugogabrielamarillo.com/conversor-de-divisas/">Convertir ' + [char]0x2192 + '</a>' +
 '</div>'
 
+$css = '.ae-fx-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:nowrap;overflow-x:auto;background:#EDF1E6;border:1px solid #DDE3D2;border-radius:10px;padding:14px 24px;margin:0 0 22px;}' + "`n" +
+'.ae-fx-lbl{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#14231A;text-transform:uppercase;white-space:nowrap;flex:none;}' + "`n" +
+'.ae-fx-lbl::before{content:"";width:6px;height:26px;background:#2E6B3E;border-radius:2px;display:inline-block;}' + "`n" +
+'.ae-fx-item{display:grid;grid-template-rows:16px 26px 14px;row-gap:1px;justify-items:center;align-content:center;flex:1 1 0;min-width:0;}' + "`n" +
+'.ae-fx-top{display:flex;align-items:center;justify-content:center;gap:6px;height:16px;overflow:hidden;}' + "`n" +
+'.ae-flag{width:17px;height:12px;object-fit:cover;border-radius:2px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.12);flex:none;}' + "`n" +
+'.ae-fx-item .k{font-size:12px;color:#5C675E;white-space:nowrap;line-height:1;}' + "`n" +
+'.ae-fx-item .ae-mercado-dato{font-family:"Archivo",Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:21px;font-weight:600;color:#14231A;white-space:nowrap;line-height:26px;}' + "`n" +
+'.ae-unit{font-size:10px;color:#7A6F55;line-height:14px;text-align:center;white-space:nowrap;}' + "`n" +
+'.ae-conv{font-size:13px;font-weight:600;color:#2E6B3E;text-decoration:none;white-space:nowrap;border-bottom:1px solid #66C96D;padding-bottom:2px;flex:none;}' + "`n" +
+'.ae-conv:hover{color:#14231A;}' + "`n" +
+'@media (max-width:1100px){.ae-fx-strip{gap:10px;padding:12px 16px;}.ae-fx-item .ae-mercado-dato{font-size:18px;}.ae-fx-item{grid-template-rows:16px 24px 14px;}.ae-fx-item .ae-mercado-dato{line-height:24px;}}' + "`n" +
+'@media (max-width:760px){.ae-fx-strip{flex-wrap:wrap;justify-content:flex-start;gap:12px 26px;}.ae-fx-item{flex:0 0 auto;}}' + "`n"
+
 $p = Invoke-RestMethod -Uri ("https://" + $domain + "/wp-json/wp/v2/pages/472?context=edit") -Headers $headers -TimeoutSec 60
 $c = [string]$p.content.raw
+
+# quitar el CSS anterior de la franja (evita que se acumule en cada pasada)
+$c = [regex]::Replace($c, '<style id="ae-fx-css">[\s\S]*?</style>', '')
+
 $i = $c.IndexOf('<div class="ae-fx-strip">')
 if ($i -lt 0) { Write-Host 'no encontre la franja'; exit 1 }
 $inicio = $c.LastIndexOf('<!-- wp:html -->', $i)
@@ -65,24 +84,9 @@ while ($depth -gt 0 -and $pos -lt $c.Length) {
 $fin = $pos
 $cierre = $c.IndexOf('<!-- /wp:html -->', $fin)
 if ($cierre -ge 0 -and ($cierre - $fin) -lt 40) { $fin = $cierre + 15 }
-$c = $c.Substring(0, $inicio) + '<!-- wp:html -->' + $strip + '<!-- /wp:html -->' + $c.Substring($fin)
 
-$css = '.ae-fx-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:nowrap;overflow-x:auto;background:#EDF1E6;border:1px solid #DDE3D2;border-radius:10px;padding:14px 24px;margin:0 0 22px;}' + "`n" +
-'.ae-fx-lbl{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#14231A;text-transform:uppercase;white-space:nowrap;flex:none;}' + "`n" +
-'.ae-fx-lbl::before{content:"";width:6px;height:26px;background:#2E6B3E;border-radius:2px;display:inline-block;}' + "`n" +
-'.ae-fx-item{display:grid;grid-template-rows:16px 26px 14px;row-gap:1px;justify-items:center;align-content:center;flex:1 1 0;min-width:0;}' + "`n" +
-'.ae-fx-top{display:flex;align-items:center;justify-content:center;gap:6px;height:16px;overflow:hidden;}' + "`n" +
-'.ae-flag{width:17px;height:12px;object-fit:cover;border-radius:2px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.12);flex:none;}' + "`n" +
-'.ae-fx-item .k{font-size:12px;color:#5C675E;white-space:nowrap;line-height:1;}' + "`n" +
-'.ae-fx-item .ae-mercado-dato{font-family:"Archivo",Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:21px;font-weight:600;color:#14231A;white-space:nowrap;line-height:26px;}' + "`n" +
-'.ae-unit{font-size:10px;color:#7A6F55;line-height:14px;text-align:center;white-space:nowrap;}' + "`n" +
-'.ae-conv{font-size:13px;font-weight:600;color:#2E6B3E;text-decoration:none;white-space:nowrap;border-bottom:1px solid #66C96D;padding-bottom:2px;flex:none;}' + "`n" +
-'.ae-conv:hover{color:#14231A;}' + "`n" +
-'@media (max-width:1100px){.ae-fx-strip{gap:10px;padding:12px 16px;}.ae-fx-item .ae-mercado-dato{font-size:18px;}.ae-fx-item{grid-template-rows:16px 24px 14px;}.ae-fx-item .ae-mercado-dato{line-height:24px;}}' + "`n" +
-'@media (max-width:760px){.ae-fx-strip{flex-wrap:wrap;justify-content:flex-start;gap:12px 26px;}.ae-fx-item{flex:0 0 auto;}}' + "`n"
-
-$q = $c.LastIndexOf('</style>')
-$c = $c.Substring(0, $q) + $css + $c.Substring($q)
+$bloque = '<!-- wp:html -->' + $strip + '<style id="ae-fx-css">' + $css + '</style>' + '<!-- /wp:html -->'
+$c = $c.Substring(0, $inicio) + $bloque + $c.Substring($fin)
 
 $json = @{ content = $c } | ConvertTo-Json -Depth 5 -Compress
 Invoke-RestMethod -Uri ("https://" + $domain + "/wp-json/wp/v2/pages/472") -Method Post -Headers $headers -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 90 | Out-Null
